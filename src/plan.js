@@ -1,0 +1,243 @@
+// All dimensions in feet (1 Three.js unit = 1 meter via FT).
+//   x: 0 (left / West) -> 54 (right / East)
+//   z: 0 (top / North) -> 24 (bottom / South)
+//   y: height above ground floor surface (0 ft)
+
+export const FT = 0.3048;
+
+export const HOUSE = {
+  width: 54,
+  depth: 24,
+  ceilingHeight: 10, // clear floor-to-ceiling height (ft)
+  slabThickness: 0.75, // 9 in slab between floors
+  extWallThickness: 0.5, // 6 in exterior walls
+  intWallThickness: 0.33, // 4 in interior walls
+  doorHeight: 7,
+  eyeHeight: 5.5, // standing eye height (ft)
+  walkSpeed: 4.8, // ft/s comfortable indoor pace
+  runSpeed: 10, // ft/s with Shift
+};
+
+// Key vertical partition X lines & Z lines (ft)
+export const LAYOUT = {
+  balconyX: 6, // 0..6 ft balcony (6 × 24)
+  masterWallX: 26, // 6..26 ft master (20 × 24)
+  rightSplitZ: 12, // 40..54 split: 0..12 guest (14 × 12) | 12..24 office (14 × 12)
+  eastWallX: 40, // 40..54 ft washroom (ground) / guest + office (1st) (14 × 24)
+  showerZ: 6.5, // washroom shower zone 0..6.5 ft
+};
+
+export const FLOOR_Y = {
+  ground: 0,
+  first: HOUSE.ceilingHeight + HOUSE.slabThickness, // 10.75 ft
+};
+
+// Spiral staircase centered in the 14 × 12 ft landing (3+ ft clearance on left/right/top)
+export const STAIR = {
+  cx: 33,
+  cz: 18.5,
+  outerRadius: 3.5, // 7 ft diameter
+  poleRadius: 0.35,
+  steps: 16, // ~8 in rise per step
+  startAngle: 0, // +X (East), advancing clockwise (+Z in plan)
+  sweep: Math.PI * 2,
+};
+
+export const GROUND_WALLS = [
+  // Exterior North (solid)
+  { id: 'g-north', axis: 'x', pos: 0, from: 0, to: HOUSE.width, thickness: HOUSE.extWallThickness },
+
+  // Exterior South (Main entrance at x: 18..22, 4 ft wide)
+  {
+    id: 'g-south',
+    axis: 'x',
+    pos: HOUSE.depth,
+    from: 0,
+    to: HOUSE.width,
+    thickness: HOUSE.extWallThickness,
+    openings: [
+      { from: 18, to: 22, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: -1 },
+    ],
+  },
+
+  // Exterior West (full-height glass wall)
+  {
+    id: 'g-west',
+    axis: 'z',
+    pos: 0,
+    from: 0,
+    to: HOUSE.depth,
+    thickness: HOUSE.extWallThickness,
+    openings: [
+      { from: 0.3, to: HOUSE.depth - 0.3, bottom: 0, top: HOUSE.ceilingHeight, kind: 'glass' },
+    ],
+  },
+
+  // Exterior East (glass section behind vanity mirror: z: 7.5..14)
+  {
+    id: 'g-east',
+    axis: 'z',
+    pos: HOUSE.width,
+    from: 0,
+    to: HOUSE.depth,
+    thickness: HOUSE.extWallThickness,
+    openings: [
+      { from: 7.5, to: 14, bottom: 3, top: 8, kind: 'glass' },
+    ],
+  },
+
+  // Interior wall: Living/Kitchen/Dining <-> Washroom (x = 40)
+  {
+    id: 'g-wash-wall',
+    axis: 'z',
+    pos: LAYOUT.eastWallX,
+    from: 0,
+    to: HOUSE.depth,
+    thickness: HOUSE.intWallThickness,
+    openings: [
+      { from: 11, to: 14.5, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: 1 },
+    ],
+  },
+];
+
+export const GROUND_GLASS_PARTITIONS = [
+  // Shower glass screen (x: 40.2..53.8 at z = 6.5)
+  { x1: LAYOUT.eastWallX + 0.2, z1: LAYOUT.showerZ, x2: HOUSE.width - 0.2, z2: LAYOUT.showerZ, height: 7.5 },
+];
+
+export const FIRST_WALLS = [
+  // Exterior North (x = 6..54 enclosed; x = 0..6 is open balcony)
+  { id: 'f-north', axis: 'x', pos: 0, from: LAYOUT.balconyX, to: HOUSE.width, thickness: HOUSE.extWallThickness },
+
+  // Exterior South (x = 6..54) — Office south window (x: 44..50)
+  {
+    id: 'f-south',
+    axis: 'x',
+    pos: HOUSE.depth,
+    from: LAYOUT.balconyX,
+    to: HOUSE.width,
+    thickness: HOUSE.extWallThickness,
+    openings: [
+      { from: 44, to: 50, bottom: 2.8, top: 8.2, kind: 'glass' },
+    ],
+  },
+
+  // Exterior East (x = 54) — Office east window (z: 15..21)
+  {
+    id: 'f-east',
+    axis: 'z',
+    pos: HOUSE.width,
+    from: 0,
+    to: HOUSE.depth,
+    thickness: HOUSE.extWallThickness,
+    openings: [
+      { from: 15, to: 21, bottom: 2.8, top: 8.2, kind: 'glass' },
+    ],
+  },
+
+  // Balcony <-> Master wall (x = 6)
+  {
+    id: 'f-balcony-wall',
+    axis: 'z',
+    pos: LAYOUT.balconyX,
+    from: 0,
+    to: HOUSE.depth,
+    thickness: HOUSE.extWallThickness,
+    openings: [
+      { from: 10.5, to: 14, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: 1 },
+    ],
+  },
+
+  // Master <-> Office/Landing wall (x = 26)
+  {
+    id: 'f-master-wall',
+    axis: 'z',
+    pos: LAYOUT.masterWallX,
+    from: 0,
+    to: HOUSE.depth,
+    thickness: HOUSE.intWallThickness,
+    openings: [
+      { from: 14.5, to: 18, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: -1 },
+    ],
+  },
+
+  // Center landing <-> Right side (Guest top / Office bottom) wall (x = 40)
+  {
+    id: 'f-right-wall',
+    axis: 'z',
+    pos: LAYOUT.eastWallX,
+    from: 0,
+    to: HOUSE.depth,
+    thickness: HOUSE.intWallThickness,
+    openings: [
+      { from: 7.5, to: 11, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: 1 },
+      { from: 13, to: 16.5, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: 1 },
+    ],
+  },
+
+  // Guest <-> Office horizontal divider wall (z = 12, x = 40..54)
+  {
+    id: 'f-guest-office-split',
+    axis: 'x',
+    pos: LAYOUT.rightSplitZ,
+    from: LAYOUT.eastWallX,
+    to: HOUSE.width,
+    thickness: HOUSE.intWallThickness,
+  },
+];
+
+// Simple untextured layout footprint blocks (ft)
+export const GROUND_BLOCKS = [
+  // Living
+  { label: 'TV', x: 4, z: 0.3, w: 10, d: 1.4, h: 1.8 },
+  { label: 'Coffee table', x: 7, z: 5.5, w: 4, d: 3, h: 1.4 },
+  { label: 'Sofa', x: 4, z: 11.5, w: 10, d: 3.3, h: 2.6 },
+
+  // Kitchen (L-shape)
+  { label: 'Kitchen counter', x: 24, z: 0.2, w: 15.7, d: 2.2, h: 3.0 },
+  { label: 'Kitchen counter', x: 37.5, z: 2.4, w: 2.2, d: 7.1, h: 3.0 },
+
+  // Dining
+  { label: 'Dining table', x: 25.5, z: 8, w: 7.5, d: 4, h: 2.5 },
+  { label: 'Chair', x: 26.2, z: 6.7, w: 1.2, d: 1, h: 1.5 },
+  { label: 'Chair', x: 28.65, z: 6.7, w: 1.2, d: 1, h: 1.5 },
+  { label: 'Chair', x: 31.1, z: 6.7, w: 1.2, d: 1, h: 1.5 },
+  { label: 'Chair', x: 26.2, z: 12.3, w: 1.2, d: 1, h: 1.5 },
+  { label: 'Chair', x: 28.65, z: 12.3, w: 1.2, d: 1, h: 1.5 },
+  { label: 'Chair', x: 31.1, z: 12.3, w: 1.2, d: 1, h: 1.5 },
+
+  // Washroom / Laundry
+  { label: 'Mirror / vanity', x: 51.6, z: 7.5, w: 2.1, d: 6.5, h: 2.8 },
+  { label: 'Washer', x: 51, z: 15, w: 2.7, d: 2.8, h: 2.8 },
+  { label: 'Dryer', x: 51, z: 17.8, w: 2.7, d: 2.8, h: 2.8 },
+  { label: 'Toilet tank', x: 45.2, z: 22.3, w: 2.6, d: 1.3, h: 2.6 },
+  { label: 'Toilet', x: 45.6, z: 20, w: 1.8, d: 2.3, h: 1.5 },
+];
+
+export const FIRST_BLOCKS = [];
+
+export function getRoomLabel(xFt, zFt, floor) {
+  if (xFt < 0 || xFt > HOUSE.width || zFt < 0 || zFt > HOUSE.depth) {
+    return 'Outside';
+  }
+  if (floor === 'ground') {
+    if (xFt >= LAYOUT.eastWallX) {
+      return zFt < LAYOUT.showerZ ? 'Washroom (Shower)' : 'Washroom / Laundry';
+    }
+    if (xFt < 18) return 'Living';
+    if (zFt < 6 && xFt >= 23) return 'Kitchen';
+    const dx = xFt - STAIR.cx;
+    const dz = zFt - STAIR.cz;
+    if (Math.hypot(dx, dz) <= STAIR.outerRadius) return 'Spiral stairs';
+    return 'Dining / Hall';
+  }
+  if (xFt < LAYOUT.balconyX) return 'Balcony';
+  if (xFt < LAYOUT.masterWallX) return 'Master bedroom';
+  if (xFt >= LAYOUT.eastWallX) {
+    return zFt < LAYOUT.rightSplitZ ? 'Guest room' : 'Office';
+  }
+  const dx = xFt - STAIR.cx;
+  const dz = zFt - STAIR.cz;
+  if (Math.hypot(dx, dz) <= STAIR.outerRadius) return 'Spiral stairs';
+  return 'Landing';
+}
