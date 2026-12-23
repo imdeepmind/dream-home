@@ -462,15 +462,15 @@ export function buildKitchenFurniture(parent) {
   northRun.position.set((26.0 + northLen / 2) * FT, baseY * FT, northInnerZ * FT);
   group.add(northRun);
 
-  // Undermount double-bowl sink centered under the North window (x: 26.5..33.5 -> center 30.0)
-  const sink = buildSinkAndFaucet(mats);
-  sink.position.set(30.0 * FT, (baseY + 3.0) * FT, (northInnerZ + 1.25) * FT);
-  group.add(sink);
-
-  // Induction cooktop + built-in oven + chimney range hood (x = 35.6, right of North window)
+  // Induction cooktop + built-in oven + chimney range hood (x = 27.6, between fridge & North window x: 29.5..36.5)
   const range = buildCooktopOvenAndHood(mats);
-  range.position.set(35.6 * FT, baseY * FT, northInnerZ * FT);
+  range.position.set(27.6 * FT, baseY * FT, northInnerZ * FT);
   group.add(range);
+
+  // Undermount double-bowl sink centered under the North window (x: 29.5..36.5 -> center 33.0)
+  const sink = buildSinkAndFaucet(mats);
+  sink.position.set(33.0 * FT, (baseY + 3.0) * FT, (northInnerZ + 1.25) * FT);
+  group.add(sink);
 
   // --- East L-return base counter run along bathroom wall (z: 2.55..9.8, length 7.25 ft, depth 2.3 ft) ---
   const eastLen = 9.8 - 2.55;

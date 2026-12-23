@@ -63,6 +63,7 @@ const state = {
   mode: 'walk', // 'walk' | 'orbit'
   layer: 'all', // 'all' | 'ground' | 'first'
   showBlocks: true,
+  showDims: false,
   floor: 'ground', // active floor for collision & room readout
   posFt: new THREE.Vector3(20, FLOOR_Y.ground + HOUSE.eyeHeight, 20.8), // just inside main entrance
   yaw: 0.3, // looking slightly West-North into the hall
@@ -95,6 +96,7 @@ function updateVisibility() {
   }
   home.groundBlocksGroup.visible = state.showBlocks;
   home.firstBlocksGroup.visible = state.showBlocks;
+  home.roomDims.setVisible(state.showDims);
 }
 
 function setMode(nextMode) {
@@ -256,6 +258,11 @@ window.addEventListener('keydown', (e) => {
     home.master.toggleBalcony();
     updateHudButtons();
   }
+  if (e.code === 'KeyM') {
+    state.showDims = !state.showDims;
+    updateVisibility();
+    updateHudButtons();
+  }
 });
 
 window.addEventListener('keyup', (e) => {
@@ -272,6 +279,7 @@ const btnGround = document.getElementById('btn-ground');
 const btnFirst = document.getElementById('btn-first');
 const btnBlocks = document.getElementById('btn-blocks');
 const btnBalcony = document.getElementById('btn-balcony');
+const btnDims = document.getElementById('btn-dims');
 
 btnWalk.onclick = () => setMode('walk');
 btnOrbit.onclick = () => setMode('orbit');
@@ -287,6 +295,11 @@ btnBalcony.onclick = () => {
   home.master.toggleBalcony();
   updateHudButtons();
 };
+btnDims.onclick = () => {
+  state.showDims = !state.showDims;
+  updateVisibility();
+  updateHudButtons();
+};
 
 function updateHudButtons() {
   btnWalk.classList.toggle('active', state.mode === 'walk');
@@ -297,6 +310,7 @@ function updateHudButtons() {
   btnBlocks.classList.toggle('active', state.showBlocks);
   btnBalcony.classList.toggle('active', home.master.isOpen);
   btnBalcony.textContent = home.master.isOpen ? 'Close balcony (G)' : 'Open balcony (G)';
+  btnDims.classList.toggle('active', state.showDims);
   btnAll.style.display = state.mode === 'orbit' ? '' : 'none';
   if (hud) hud.dataset.mode = state.mode;
 }

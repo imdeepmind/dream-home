@@ -45,7 +45,7 @@ export const STAIR = {
 };
 
 export const GROUND_WALLS = [
-  // Exterior North (solid except Kitchen north window x: 26.5..33.5)
+  // Exterior North (Kitchen north window x: 29.5..36.5 — aligned with stairs & 1st floor hall windows)
   {
     id: 'g-north',
     axis: 'x',
@@ -54,11 +54,11 @@ export const GROUND_WALLS = [
     to: HOUSE.width,
     thickness: HOUSE.extWallThickness,
     openings: [
-      { from: 26.5, to: 33.5, bottom: 3.4, top: 7.8, kind: 'glass' },
+      { from: 29.5, to: 36.5, bottom: 3.4, top: 7.8, kind: 'glass' },
     ],
   },
 
-  // Exterior South (Main entrance x: 18..22 + Kitchen/Dining south window x: 26.5..33.5)
+  // Exterior South (Grand double main entrance x: 18..24, 6x8 ft + Stairs/Dining south window x: 29.5..36.5)
   {
     id: 'g-south',
     axis: 'x',
@@ -67,8 +67,8 @@ export const GROUND_WALLS = [
     to: HOUSE.width,
     thickness: HOUSE.extWallThickness,
     openings: [
-      { from: 18, to: 22, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: -1 },
-      { from: 26.5, to: 33.5, bottom: 2.8, top: 8.2, kind: 'glass' },
+      { from: 18, to: 24, bottom: 0, top: 8.0, kind: 'door', double: true, swing: -1 },
+      { from: 29.5, to: 36.5, bottom: 2.8, top: 8.2, kind: 'glass' },
     ],
   },
 

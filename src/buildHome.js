@@ -19,6 +19,7 @@ import { buildMasterRoom } from './rooms/master.js';
 import { buildLandingFurniture } from './rooms/landing.js';
 import { buildKitchenFurniture } from './rooms/kitchen.js';
 import { createArchitectureMaterials, applyWorldBoxUVs } from './materials.js';
+import { buildRoomDimensions } from './roomDimensions.js';
 
 const arch = createArchitectureMaterials();
 
@@ -273,38 +274,70 @@ function buildWallDefinition(parent, colliders, floorName, baseY, wall) {
         addBoxWithEdges(parent, casingD, jambT, opLen, wall.pos, baseY + op.top - jambT / 2, opMid, arch.doorFrame, null);
       }
 
-      // Subtle thin door leaf swung 90 deg open (non-colliding so you can walk right through)
-      const leafLen = opLen - 0.15;
+      // Subtle thin door leaf(s) swung 90 deg open (non-colliding so you can walk right through)
       const leafT = 0.14;
       const leafH = op.top - 0.08;
-      const hingePos = op.hinge === 'to' ? op.to : op.from;
       const swingDir = op.swing || 1;
       const yMid = baseY + leafH / 2;
 
-      if (wall.axis === 'x') {
-        addBoxWithEdges(
-          parent,
-          leafT,
-          leafH,
-          leafLen,
-          hingePos,
-          yMid,
-          wall.pos + (swingDir * leafLen) / 2,
-          materials.doorLeaf,
-          null
-        );
+      if (op.double) {
+        const leafLen = opLen / 2 - 0.08;
+        for (const hingePos of [op.from, op.to]) {
+          if (wall.axis === 'x') {
+            addBoxWithEdges(
+              parent,
+              leafT,
+              leafH,
+              leafLen,
+              hingePos,
+              yMid,
+              wall.pos + (swingDir * leafLen) / 2,
+              materials.doorLeaf,
+              null
+            );
+          } else {
+            addBoxWithEdges(
+              parent,
+              leafLen,
+              leafH,
+              leafT,
+              wall.pos + (swingDir * leafLen) / 2,
+              yMid,
+              hingePos,
+              materials.doorLeaf,
+              null
+            );
+          }
+        }
       } else {
-        addBoxWithEdges(
-          parent,
-          leafLen,
-          leafH,
-          leafT,
-          wall.pos + (swingDir * leafLen) / 2,
-          yMid,
-          hingePos,
-          materials.doorLeaf,
-          null
-        );
+        const leafLen = opLen - 0.15;
+        const hingePos = op.hinge === 'to' ? op.to : op.from;
+
+        if (wall.axis === 'x') {
+          addBoxWithEdges(
+            parent,
+            leafT,
+            leafH,
+            leafLen,
+            hingePos,
+            yMid,
+            wall.pos + (swingDir * leafLen) / 2,
+            materials.doorLeaf,
+            null
+          );
+        } else {
+          addBoxWithEdges(
+            parent,
+            leafLen,
+            leafH,
+            leafT,
+            wall.pos + (swingDir * leafLen) / 2,
+            yMid,
+            hingePos,
+            materials.doorLeaf,
+            null
+          );
+        }
       }
     }
 
@@ -627,6 +660,7 @@ export function buildHome(scene) {
   buildBedroomsFurniture(firstGroup);
   buildLandingFurniture(firstGroup);
   const master = buildMasterRoom(firstGroup, colliders);
+  const roomDims = buildRoomDimensions(groundGroup, firstGroup);
 
   // --- ROOF (L-shaped with dark architectural fascia trim) ---
   const roofY = FLOOR_Y.first + HOUSE.ceilingHeight + 0.25;
@@ -671,5 +705,6 @@ export function buildHome(scene) {
     firstBlocksGroup,
     colliders,
     master,
+    roomDims,
   };
 }
