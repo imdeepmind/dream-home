@@ -16,6 +16,7 @@ import { buildBedroomsFurniture } from './rooms/bedrooms.js';
 import { buildWashroomFeatures } from './rooms/washroom.js';
 import { buildLivingFurniture } from './rooms/living.js';
 import { buildMasterRoom } from './rooms/master.js';
+import { buildLandingFurniture } from './rooms/landing.js';
 
 const materials = {
   wall: new THREE.MeshStandardMaterial({
@@ -557,6 +558,7 @@ export function buildHome(scene) {
   buildWashroomFeatures(groundGroup);
   buildOfficeFurniture(firstGroup);
   buildBedroomsFurniture(firstGroup);
+  buildLandingFurniture(firstGroup);
   const master = buildMasterRoom(firstGroup, colliders);
 
   // --- ROOF (L-shaped so both side & front balconies are open-air) ---

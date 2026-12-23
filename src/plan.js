@@ -115,8 +115,18 @@ export const GROUND_WALLS = [
 export const GROUND_GLASS_PARTITIONS = [];
 
 export const FIRST_WALLS = [
-  // Exterior North (x = 6..54 enclosed; x = 0..6 is open balcony)
-  { id: 'f-north', axis: 'x', pos: 0, from: LAYOUT.balconyX, to: HOUSE.width, thickness: HOUSE.extWallThickness },
+  // Exterior North (x = 6..54 enclosed; x = 0..6 is open balcony) — Hall window (x: 29.5..36.5)
+  {
+    id: 'f-north',
+    axis: 'x',
+    pos: 0,
+    from: LAYOUT.balconyX,
+    to: HOUSE.width,
+    thickness: HOUSE.extWallThickness,
+    openings: [
+      { from: 29.5, to: 36.5, bottom: 2.8, top: 8.2, kind: 'glass' },
+    ],
+  },
 
   // Exterior South (x = 26..54 only — x: 0..26 is open front balcony) — Office south window (x: 44..50)
   {
