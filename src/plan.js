@@ -45,10 +45,20 @@ export const STAIR = {
 };
 
 export const GROUND_WALLS = [
-  // Exterior North (solid)
-  { id: 'g-north', axis: 'x', pos: 0, from: 0, to: HOUSE.width, thickness: HOUSE.extWallThickness },
+  // Exterior North (solid except Kitchen north window x: 26.5..33.5)
+  {
+    id: 'g-north',
+    axis: 'x',
+    pos: 0,
+    from: 0,
+    to: HOUSE.width,
+    thickness: HOUSE.extWallThickness,
+    openings: [
+      { from: 26.5, to: 33.5, bottom: 3.4, top: 7.8, kind: 'glass' },
+    ],
+  },
 
-  // Exterior South (Main entrance at x: 18..22, 4 ft wide)
+  // Exterior South (Main entrance x: 18..22 + Kitchen/Dining south window x: 26.5..33.5)
   {
     id: 'g-south',
     axis: 'x',
@@ -58,6 +68,7 @@ export const GROUND_WALLS = [
     thickness: HOUSE.extWallThickness,
     openings: [
       { from: 18, to: 22, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: -1 },
+      { from: 26.5, to: 33.5, bottom: 2.8, top: 8.2, kind: 'glass' },
     ],
   },
 
@@ -227,19 +238,6 @@ export const FIRST_WALLS = [
 
 // Simple untextured layout footprint blocks (ft)
 export const GROUND_BLOCKS = [
-  // Kitchen (L-shape)
-  { label: 'Kitchen counter', x: 24, z: 0.2, w: 15.7, d: 2.2, h: 3.0 },
-  { label: 'Kitchen counter', x: 37.5, z: 2.4, w: 2.2, d: 7.1, h: 3.0 },
-
-  // Dining
-  { label: 'Dining table', x: 25.5, z: 8, w: 7.5, d: 4, h: 2.5 },
-  { label: 'Chair', x: 26.2, z: 6.7, w: 1.2, d: 1, h: 1.5 },
-  { label: 'Chair', x: 28.65, z: 6.7, w: 1.2, d: 1, h: 1.5 },
-  { label: 'Chair', x: 31.1, z: 6.7, w: 1.2, d: 1, h: 1.5 },
-  { label: 'Chair', x: 26.2, z: 12.3, w: 1.2, d: 1, h: 1.5 },
-  { label: 'Chair', x: 28.65, z: 12.3, w: 1.2, d: 1, h: 1.5 },
-  { label: 'Chair', x: 31.1, z: 12.3, w: 1.2, d: 1, h: 1.5 },
-
   // Washroom / Laundry (vanity + toilet are built in src/rooms/washroom.js)
   { label: 'Washer', x: 40.3, z: 21.05, w: 2.7, d: 2.7, h: 2.8 },
   { label: 'Dryer', x: 43.0, z: 21.05, w: 2.7, d: 2.7, h: 2.8 },

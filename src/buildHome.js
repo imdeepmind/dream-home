@@ -17,6 +17,7 @@ import { buildWashroomFeatures } from './rooms/washroom.js';
 import { buildLivingFurniture } from './rooms/living.js';
 import { buildMasterRoom } from './rooms/master.js';
 import { buildLandingFurniture } from './rooms/landing.js';
+import { buildKitchenFurniture } from './rooms/kitchen.js';
 
 const materials = {
   wall: new THREE.MeshStandardMaterial({
@@ -555,6 +556,7 @@ export function buildHome(scene) {
 
   // Designed rooms
   buildLivingFurniture(groundGroup);
+  buildKitchenFurniture(groundGroup);
   buildWashroomFeatures(groundGroup);
   buildOfficeFurniture(firstGroup);
   buildBedroomsFurniture(firstGroup);
