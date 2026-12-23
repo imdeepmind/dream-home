@@ -18,55 +18,45 @@ import { buildLivingFurniture } from './rooms/living.js';
 import { buildMasterRoom } from './rooms/master.js';
 import { buildLandingFurniture } from './rooms/landing.js';
 import { buildKitchenFurniture } from './rooms/kitchen.js';
+import { createArchitectureMaterials, applyWorldBoxUVs } from './materials.js';
+
+const arch = createArchitectureMaterials();
 
 const materials = {
-  wall: new THREE.MeshStandardMaterial({
-    color: 0xf4f2ee,
-    roughness: 0.92,
-    metalness: 0.0,
-  }),
+  wall: arch.wallInterior,
+  wallExt: arch.wallExterior,
   wallEdge: new THREE.LineBasicMaterial({
     color: 0x8d8982,
     transparent: true,
-    opacity: 0.35,
+    opacity: 0.25,
   }),
-  floorGround: new THREE.MeshStandardMaterial({
-    color: 0xe2dcd2,
-    roughness: 0.88,
-  }),
-  floorWet: new THREE.MeshStandardMaterial({
-    color: 0xd0e0e2,
-    roughness: 0.78,
-  }),
-  floorFirst: new THREE.MeshStandardMaterial({
-    color: 0xe4ddd3,
-    roughness: 0.88,
-  }),
-  floorBalcony: new THREE.MeshStandardMaterial({
-    color: 0xcfd6cc,
-    roughness: 0.92,
-  }),
-  slabEdge: new THREE.MeshStandardMaterial({
-    color: 0xc8c3ba,
-    roughness: 0.9,
-  }),
+  floorGround: arch.makeWoodFloorMat(40 / 8, 24 / 8), // 1 tile = 8x8 ft => exact 8 in oak planks
+  floorWet: arch.makeTileMat(14 / 4, 24 / 4), // 2x2 ft pale stone tiles
+  floorFirst: (() => {
+    // ExtrudeGeometry uses meter UVs (1 unit = 1 m = 3.281 ft); tile every 8 ft
+    const r = 1 / (8 * FT);
+    return arch.makeWoodFloorMat(r, r);
+  })(),
+  floorBalconySide: arch.makeDeckMat(6 / 4, 24 / 4),
+  floorBalconyFront: arch.makeDeckMat(20 / 4, 5.5 / 4),
+  slabEdge: arch.wallExterior,
   glass: new THREE.MeshPhysicalMaterial({
     color: 0x7cb8d6,
     transparent: true,
-    opacity: 0.28,
-    roughness: 0.1,
+    opacity: 0.26,
+    roughness: 0.08,
     metalness: 0.0,
     depthWrite: false,
     side: THREE.DoubleSide,
   }),
   frame: new THREE.MeshStandardMaterial({
-    color: 0x3b444b,
-    roughness: 0.55,
-    metalness: 0.3,
+    color: 0x2c3339,
+    roughness: 0.45,
+    metalness: 0.55,
   }),
   doorLeaf: new THREE.MeshStandardMaterial({
-    color: 0xd2c3ae,
-    roughness: 0.8,
+    color: 0xb99a78,
+    roughness: 0.65,
   }),
   block: new THREE.MeshStandardMaterial({
     color: 0xd9cbb3,
@@ -78,21 +68,42 @@ const materials = {
     opacity: 0.45,
   }),
   stairTread: new THREE.MeshStandardMaterial({
-    color: 0xc7b8a1,
-    roughness: 0.82,
+    color: 0xb2875e,
+    roughness: 0.55,
   }),
-  yard: new THREE.MeshStandardMaterial({
-    color: 0xd7dcd6,
-    roughness: 0.98,
-  }),
-  roof: new THREE.MeshStandardMaterial({
-    color: 0xeae7e1,
-    roughness: 0.92,
-  }),
+  yard: arch.grass,
+  roof: arch.roofTop,
   ruler: new THREE.MeshBasicMaterial({
     color: 0xc2412f,
   }),
 };
+
+// Map wall IDs to which BoxGeometry face(s) are exterior facade
+const EXTERIOR_FACES = {
+  'g-north': ['-z'],
+  'g-south': ['+z'],
+  'g-west': ['-x'],
+  'g-east': ['+x'],
+  'f-north': ['-z'],
+  'f-south': ['+z'],
+  'f-master-south': ['+z'],
+  'f-east': ['+x'],
+  'f-balcony-wall': ['-x'],
+  'f-landing-west': ['-x'],
+};
+
+function getWallFaceMaterials(wallId) {
+  const ext = EXTERIOR_FACES[wallId];
+  if (!ext) return materials.wall; // both sides interior plaster
+  return [
+    ext.includes('+x') ? materials.wallExt : materials.wall,
+    ext.includes('-x') ? materials.wallExt : materials.wall,
+    materials.wallExt, // top
+    materials.wall, // bottom
+    ext.includes('+z') ? materials.wallExt : materials.wall,
+    ext.includes('-z') ? materials.wallExt : materials.wall,
+  ];
+}
 
 function addBoxWithEdges(parent, w, h, d, x, y, z, mat, edgeMat = materials.wallEdge) {
   const geo = new THREE.BoxGeometry(w * FT, h * FT, d * FT);
@@ -118,6 +129,34 @@ function buildWallDefinition(parent, colliders, floorName, baseY, wall) {
   const h = HOUSE.ceilingHeight;
   const t = wall.thickness;
   const openings = [...(wall.openings || [])].sort((a, b) => a.from - b.from);
+  const wallMats = getWallFaceMaterials(wall.id);
+  const extSides = EXTERIOR_FACES[wall.id] || [];
+  const baseboardH = 0.38; // 4.5 in interior skirting trim
+  const baseboardT = 0.06;
+
+  const addBaseboardOnSegment = (segFrom, segTo) => {
+    const len = segTo - segFrom;
+    if (len <= 0.05) return;
+    const mid = (segFrom + segTo) / 2;
+    const by = baseY + baseboardH / 2;
+
+    if (wall.axis === 'x') {
+      // Only add skirting on interior sides (not exterior facade)
+      if (!extSides.includes('+z')) {
+        addBoxWithEdges(parent, len, baseboardH, baseboardT, mid, by, wall.pos + t / 2 + baseboardT / 2, arch.baseboard, null);
+      }
+      if (!extSides.includes('-z')) {
+        addBoxWithEdges(parent, len, baseboardH, baseboardT, mid, by, wall.pos - t / 2 - baseboardT / 2, arch.baseboard, null);
+      }
+    } else {
+      if (!extSides.includes('+x')) {
+        addBoxWithEdges(parent, baseboardT, baseboardH, len, wall.pos + t / 2 + baseboardT / 2, by, mid, arch.baseboard, null);
+      }
+      if (!extSides.includes('-x')) {
+        addBoxWithEdges(parent, baseboardT, baseboardH, len, wall.pos - t / 2 - baseboardT / 2, by, mid, arch.baseboard, null);
+      }
+    }
+  };
 
   const addSolidSegment = (segFrom, segTo, yBottom, yTop, collide) => {
     const len = segTo - segFrom;
@@ -128,15 +167,31 @@ function buildWallDefinition(parent, colliders, floorName, baseY, wall) {
     const yMid = baseY + (yBottom + yTop) / 2;
 
     if (wall.axis === 'x') {
-      addBoxWithEdges(parent, len, segH, t, mid, yMid, wall.pos, materials.wall);
+      const geo = new THREE.BoxGeometry(len * FT, segH * FT, t * FT);
+      applyWorldBoxUVs(geo, len, segH, t, 8);
+      const mesh = new THREE.Mesh(geo, wallMats);
+      mesh.position.set(mid * FT, yMid * FT, wall.pos * FT);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
       if (collide) {
         addWallCollider(colliders, floorName, segFrom, segTo, wall.pos - t / 2, wall.pos + t / 2);
       }
     } else {
-      addBoxWithEdges(parent, t, segH, len, wall.pos, yMid, mid, materials.wall);
+      const geo = new THREE.BoxGeometry(t * FT, segH * FT, len * FT);
+      applyWorldBoxUVs(geo, t, segH, len, 8);
+      const mesh = new THREE.Mesh(geo, wallMats);
+      mesh.position.set(wall.pos * FT, yMid * FT, mid * FT);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
       if (collide) {
         addWallCollider(colliders, floorName, wall.pos - t / 2, wall.pos + t / 2, segFrom, segTo);
       }
+    }
+
+    if (yBottom <= 0.01) {
+      addBaseboardOnSegment(segFrom, segTo);
     }
   };
 
@@ -204,6 +259,19 @@ function buildWallDefinition(parent, colliders, floorName, baseY, wall) {
         addWallCollider(colliders, floorName, wall.pos - t / 2, wall.pos + t / 2, op.from, op.to);
       }
     } else if (op.kind === 'door') {
+      // Crisp walnut door casing jambs & header around opening
+      const jambT = 0.14;
+      const casingD = t + 0.14;
+      if (wall.axis === 'x') {
+        addBoxWithEdges(parent, jambT, op.top, casingD, op.from + jambT / 2, baseY + op.top / 2, wall.pos, arch.doorFrame, null);
+        addBoxWithEdges(parent, jambT, op.top, casingD, op.to - jambT / 2, baseY + op.top / 2, wall.pos, arch.doorFrame, null);
+        addBoxWithEdges(parent, opLen, jambT, casingD, opMid, baseY + op.top - jambT / 2, wall.pos, arch.doorFrame, null);
+      } else {
+        addBoxWithEdges(parent, casingD, op.top, jambT, wall.pos, baseY + op.top / 2, op.from + jambT / 2, arch.doorFrame, null);
+        addBoxWithEdges(parent, casingD, op.top, jambT, wall.pos, baseY + op.top / 2, op.to - jambT / 2, arch.doorFrame, null);
+        addBoxWithEdges(parent, casingD, jambT, opLen, wall.pos, baseY + op.top - jambT / 2, opMid, arch.doorFrame, null);
+      }
+
       // Subtle thin door leaf swung 90 deg open (non-colliding so you can walk right through)
       const leafLen = opLen - 0.15;
       const leafT = 0.14;
@@ -222,7 +290,7 @@ function buildWallDefinition(parent, colliders, floorName, baseY, wall) {
           yMid,
           wall.pos + (swingDir * leafLen) / 2,
           materials.doorLeaf,
-          materials.blockEdge
+          null
         );
       } else {
         addBoxWithEdges(
@@ -234,7 +302,7 @@ function buildWallDefinition(parent, colliders, floorName, baseY, wall) {
           yMid,
           hingePos,
           materials.doorLeaf,
-          materials.blockEdge
+          null
         );
       }
     }
@@ -452,10 +520,6 @@ export function buildHome(scene) {
   yard.receiveShadow = true;
   scene.add(yard);
 
-  const grid = new THREE.GridHelper(140 * FT, 140, 0xb8bfb7, 0xc9d0c8);
-  grid.position.set(cx * FT, -0.03 * FT, cz * FT);
-  scene.add(grid);
-
   buildScaleRuler(scene);
 
   // --- GROUND FLOOR ---
@@ -511,8 +575,8 @@ export function buildHome(scene) {
     STAIR.outerRadius
   );
 
-  // Balcony surface tint overlay (L-shaped: side balcony + front balcony under master)
-  addBoxWithEdges(firstGroup, LAYOUT.balconyX, 0.04, HOUSE.depth, LAYOUT.balconyX / 2, FLOOR_Y.first + 0.02, cz, materials.floorBalcony, null);
+  // Balcony slatted teak decking overlay (L-shaped: side balcony + front balcony under master)
+  addBoxWithEdges(firstGroup, LAYOUT.balconyX, 0.04, HOUSE.depth, LAYOUT.balconyX / 2, FLOOR_Y.first + 0.02, cz, materials.floorBalconySide, null);
   const frontBalW = LAYOUT.masterWallX - LAYOUT.balconyX;
   const frontBalD = HOUSE.depth - LAYOUT.masterSouthZ;
   addBoxWithEdges(
@@ -523,7 +587,7 @@ export function buildHome(scene) {
     LAYOUT.balconyX + frontBalW / 2,
     FLOOR_Y.first + 0.02,
     LAYOUT.masterSouthZ + frontBalD / 2,
-    materials.floorBalcony,
+    materials.floorBalconyFront,
     null
   );
 
@@ -563,32 +627,35 @@ export function buildHome(scene) {
   buildLandingFurniture(firstGroup);
   const master = buildMasterRoom(firstGroup, colliders);
 
-  // --- ROOF (L-shaped so both side & front balconies are open-air) ---
+  // --- ROOF (L-shaped with dark architectural fascia trim) ---
   const roofY = FLOOR_Y.first + HOUSE.ceilingHeight + 0.25;
+  const roofMats = [arch.fascia, arch.fascia, materials.roof, arch.ceiling, arch.fascia, arch.fascia];
   // Over Master bedroom (x: 6..26, z: 0..18.5)
   const masterRoofW = LAYOUT.masterWallX - LAYOUT.balconyX + 0.4;
   const masterRoofD = LAYOUT.masterSouthZ + 0.8;
   addBoxWithEdges(
     roofGroup,
     masterRoofW,
-    0.5,
+    0.55,
     masterRoofD,
     LAYOUT.balconyX - 0.4 + masterRoofW / 2,
     roofY,
     -0.4 + masterRoofD / 2,
-    materials.roof
+    roofMats,
+    null
   );
   // Over Center landing + Guest + Office (x: 26..54, z: 0..24)
   const eastRoofW = HOUSE.width - LAYOUT.masterWallX + 0.4;
   addBoxWithEdges(
     roofGroup,
     eastRoofW,
-    0.5,
+    0.55,
     HOUSE.depth + 0.8,
     LAYOUT.masterWallX + eastRoofW / 2,
     roofY,
     cz,
-    materials.roof
+    roofMats,
+    null
   );
 
   scene.add(groundGroup);
