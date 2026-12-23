@@ -213,8 +213,8 @@ window.addEventListener('mousemove', (e) => {
     const dy = e.clientY - state.lastY;
     state.lastX = e.clientX;
     state.lastY = e.clientY;
-    state.yaw -= dx * sens * 1.4;
-    state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch - dy * sens * 1.4));
+    state.yaw += dx * sens * 1.4;
+    state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch + dy * sens * 1.4));
   }
 });
 
@@ -225,6 +225,7 @@ window.addEventListener('keydown', (e) => {
   state.keys.add(e.code);
 
   if (e.code === 'KeyV') setMode(state.mode === 'walk' ? 'orbit' : 'walk');
+  if (e.code === 'KeyW' && state.mode === 'orbit') setMode('walk');
   if (e.code === 'Digit1') jumpToFloor('ground');
   if (e.code === 'Digit2') jumpToFloor('first');
   if (e.code === 'KeyB') {

@@ -196,11 +196,6 @@ export const FIRST_WALLS = [
 
 // Simple untextured layout footprint blocks (ft)
 export const GROUND_BLOCKS = [
-  // Living
-  { label: 'TV', x: 4, z: 0.3, w: 10, d: 1.4, h: 1.8 },
-  { label: 'Coffee table', x: 7, z: 5.5, w: 4, d: 3, h: 1.4 },
-  { label: 'Sofa', x: 4, z: 11.5, w: 10, d: 3.3, h: 2.6 },
-
   // Kitchen (L-shape)
   { label: 'Kitchen counter', x: 24, z: 0.2, w: 15.7, d: 2.2, h: 3.0 },
   { label: 'Kitchen counter', x: 37.5, z: 2.4, w: 2.2, d: 7.1, h: 3.0 },
