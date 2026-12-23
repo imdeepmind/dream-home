@@ -109,8 +109,9 @@ function addBoxWithEdges(parent, w, h, d, x, y, z, mat, edgeMat = materials.wall
   const geo = new THREE.BoxGeometry(w * FT, h * FT, d * FT);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(x * FT, y * FT, z * FT);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
+  const isGlass = mat === materials.glass;
+  mesh.castShadow = !isGlass;
+  mesh.receiveShadow = !isGlass;
   parent.add(mesh);
 
   if (edgeMat) {
@@ -222,7 +223,7 @@ function buildWallDefinition(parent, colliders, floorName, baseY, wall) {
       const glassT = 0.08;
 
       if (wall.axis === 'x') {
-        addBoxWithEdges(parent, opLen, glassH, glassT, opMid, yMid, wall.pos, materials.glass, materials.frame);
+        addBoxWithEdges(parent, opLen, glassH, glassT, opMid, yMid, wall.pos, materials.glass, null);
         // Bottom/top mullions
         addBoxWithEdges(parent, opLen, 0.14, 0.26, opMid, baseY + op.bottom + 0.07, wall.pos, materials.frame, null);
         addBoxWithEdges(parent, opLen, 0.14, 0.26, opMid, baseY + op.top - 0.07, wall.pos, materials.frame, null);
@@ -238,9 +239,9 @@ function buildWallDefinition(parent, colliders, floorName, baseY, wall) {
         }
         addWallCollider(colliders, floorName, op.from, op.to, wall.pos - t / 2, wall.pos + t / 2);
       } else {
-        addBoxWithEdges(parent, glassT, glassH, opLen, wall.pos, yMid, opMid, materials.glass, materials.frame);
+        addBoxWithEdges(parent, glassT, glassH, opLen, wall.pos, yMid, opMid, materials.glass, null);
         addBoxWithEdges(parent, 0.26, 0.14, opLen, wall.pos, baseY + op.bottom + 0.07, opMid, materials.frame, null);
-        addBoxWithEdges(parent, 0.26, 0.14, opLen, wall.pos, baseY + op.top - 0.07, wall.pos, materials.frame, null);
+        addBoxWithEdges(parent, 0.26, 0.14, opLen, wall.pos, baseY + op.top - 0.07, opMid, materials.frame, null);
         addBoxWithEdges(parent, 0.24, glassH, 0.14, wall.pos, yMid, op.from + 0.07, materials.frame, null);
         addBoxWithEdges(parent, 0.24, glassH, 0.14, wall.pos, yMid, op.to - 0.07, materials.frame, null);
         // Simple vertical mullions every ~6 ft on large glass walls, center mullion on medium windows
@@ -457,15 +458,15 @@ function buildBalconyRailing(parent) {
   const d = HOUSE.depth;
 
   // West railing (x = 0, z = 0..depth) — side balcony outer edge
-  addBoxWithEdges(parent, 0.1, glassH, d, 0.05, y + glassH / 2, d / 2, materials.glass, materials.frame);
+  addBoxWithEdges(parent, 0.1, glassH, d, 0.05, y + glassH / 2, d / 2, materials.glass, null);
   addBoxWithEdges(parent, 0.16, 0.12, d, 0.05, y + h, d / 2, materials.frame, null);
 
   // North railing (z = 0, x = 0..balconyX) — side balcony north end
-  addBoxWithEdges(parent, bw, glassH, 0.1, bw / 2, y + glassH / 2, 0.05, materials.glass, materials.frame);
+  addBoxWithEdges(parent, bw, glassH, 0.1, bw / 2, y + glassH / 2, 0.05, materials.glass, null);
   addBoxWithEdges(parent, bw, 0.12, 0.16, bw / 2, y + h, 0.05, materials.frame, null);
 
   // South railing (z = depth, x = 0..masterWallX) — connects side balcony & front balcony seamlessly
-  addBoxWithEdges(parent, mx, glassH, 0.1, mx / 2, y + glassH / 2, d - 0.05, materials.glass, materials.frame);
+  addBoxWithEdges(parent, mx, glassH, 0.1, mx / 2, y + glassH / 2, d - 0.05, materials.glass, null);
   addBoxWithEdges(parent, mx, 0.12, 0.16, mx / 2, y + h, d - 0.05, materials.frame, null);
 }
 

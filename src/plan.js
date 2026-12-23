@@ -126,7 +126,7 @@ export const GROUND_WALLS = [
 export const GROUND_GLASS_PARTITIONS = [];
 
 export const FIRST_WALLS = [
-  // Exterior North (x = 6..54 enclosed; x = 0..6 is open balcony) — Hall window (x: 29.5..36.5)
+  // Exterior North (x = 6..54 enclosed; x = 0..6 is open balcony) — Hall window (x: 29.5..36.5) + Guest window above bed (x: 44.5..49.5)
   {
     id: 'f-north',
     axis: 'x',
@@ -136,10 +136,11 @@ export const FIRST_WALLS = [
     thickness: HOUSE.extWallThickness,
     openings: [
       { from: 29.5, to: 36.5, bottom: 2.8, top: 8.2, kind: 'glass' },
+      { from: 44.5, to: 49.5, bottom: 4.5, top: 8.2, kind: 'glass' },
     ],
   },
 
-  // Exterior South (x = 26..54 only — x: 0..26 is open front balcony) — Office south window (x: 44..50)
+  // Exterior South (x = 26..54 only — x: 0..26 is open front balcony) — Stairs window (x: 29.5..36.5) + Office south window (x: 44..50)
   {
     id: 'f-south',
     axis: 'x',
@@ -148,6 +149,7 @@ export const FIRST_WALLS = [
     to: HOUSE.width,
     thickness: HOUSE.extWallThickness,
     openings: [
+      { from: 29.5, to: 36.5, bottom: 2.8, top: 8.2, kind: 'glass' },
       { from: 44, to: 50, bottom: 2.8, top: 8.2, kind: 'glass' },
     ],
   },
@@ -162,7 +164,7 @@ export const FIRST_WALLS = [
     thickness: HOUSE.extWallThickness,
   },
 
-  // Exterior East (x = 54) — Office east window (z: 15..21)
+  // Exterior East (x = 54) — Guest east window (z: 2.5..7.5) + Office east window (z: 15..21)
   {
     id: 'f-east',
     axis: 'z',
@@ -171,6 +173,7 @@ export const FIRST_WALLS = [
     to: HOUSE.depth,
     thickness: HOUSE.extWallThickness,
     openings: [
+      { from: 2.5, to: 7.5, bottom: 2.8, top: 8.2, kind: 'glass' },
       { from: 15, to: 21, bottom: 2.8, top: 8.2, kind: 'glass' },
     ],
   },
