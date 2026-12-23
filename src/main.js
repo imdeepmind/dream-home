@@ -69,9 +69,13 @@ const state = {
   pitch: -0.04,
   keys: new Set(),
   dragging: false,
+  dragMoved: false,
   lastX: 0,
   lastY: 0,
 };
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
 
 function applyCameraFromWalk() {
   camera.position.set(state.posFt.x * FT, state.posFt.y * FT, state.posFt.z * FT);
@@ -191,6 +195,7 @@ renderer.domElement.addEventListener('dblclick', () => {
 });
 
 renderer.domElement.addEventListener('mousedown', (e) => {
+  state.dragMoved = false;
   if (state.mode === 'walk' && document.pointerLockElement !== renderer.domElement) {
     state.dragging = true;
     state.lastX = e.clientX;
@@ -202,6 +207,19 @@ window.addEventListener('mouseup', () => {
   state.dragging = false;
 });
 
+renderer.domElement.addEventListener('click', (e) => {
+  if (state.dragMoved) return;
+  if (document.pointerLockElement === renderer.domElement) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(home.master.clickable, false);
+  if (hits.length > 0) {
+    home.master.toggleBalcony();
+    updateHudButtons();
+  }
+});
+
 window.addEventListener('mousemove', (e) => {
   if (state.mode !== 'walk') return;
   const sens = 0.0024;
@@ -211,6 +229,7 @@ window.addEventListener('mousemove', (e) => {
   } else if (state.dragging) {
     const dx = e.clientX - state.lastX;
     const dy = e.clientY - state.lastY;
+    if (Math.hypot(dx, dy) > 2) state.dragMoved = true;
     state.lastX = e.clientX;
     state.lastY = e.clientY;
     state.yaw += dx * sens * 1.4;
@@ -233,6 +252,10 @@ window.addEventListener('keydown', (e) => {
     updateVisibility();
     updateHudButtons();
   }
+  if (e.code === 'KeyG') {
+    home.master.toggleBalcony();
+    updateHudButtons();
+  }
 });
 
 window.addEventListener('keyup', (e) => {
@@ -248,6 +271,7 @@ const btnAll = document.getElementById('btn-all');
 const btnGround = document.getElementById('btn-ground');
 const btnFirst = document.getElementById('btn-first');
 const btnBlocks = document.getElementById('btn-blocks');
+const btnBalcony = document.getElementById('btn-balcony');
 
 btnWalk.onclick = () => setMode('walk');
 btnOrbit.onclick = () => setMode('orbit');
@@ -259,6 +283,10 @@ btnBlocks.onclick = () => {
   updateVisibility();
   updateHudButtons();
 };
+btnBalcony.onclick = () => {
+  home.master.toggleBalcony();
+  updateHudButtons();
+};
 
 function updateHudButtons() {
   btnWalk.classList.toggle('active', state.mode === 'walk');
@@ -267,6 +295,8 @@ function updateHudButtons() {
   btnGround.classList.toggle('active', state.layer === 'ground' || (state.mode === 'walk' && state.floor === 'ground'));
   btnFirst.classList.toggle('active', state.layer === 'first' || (state.mode === 'walk' && state.floor === 'first'));
   btnBlocks.classList.toggle('active', state.showBlocks);
+  btnBalcony.classList.toggle('active', home.master.isOpen);
+  btnBalcony.textContent = home.master.isOpen ? 'Close balcony (G)' : 'Open balcony (G)';
   btnAll.style.display = state.mode === 'orbit' ? '' : 'none';
   if (hud) hud.dataset.mode = state.mode;
 }
@@ -289,6 +319,8 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+
+  home.master.update(dt);
 
   if (state.mode === 'walk') {
     let moveForward = 0;

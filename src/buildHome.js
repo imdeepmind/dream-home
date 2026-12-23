@@ -15,6 +15,7 @@ import { buildOfficeFurniture } from './rooms/office.js';
 import { buildBedroomsFurniture } from './rooms/bedrooms.js';
 import { buildWashroomFeatures } from './rooms/washroom.js';
 import { buildLivingFurniture } from './rooms/living.js';
+import { buildMasterRoom } from './rooms/master.js';
 
 const materials = {
   wall: new THREE.MeshStandardMaterial({
@@ -382,19 +383,20 @@ function buildBalconyRailing(parent) {
   const h = 3.3;
   const glassH = 3.1;
   const bw = LAYOUT.balconyX;
+  const mx = LAYOUT.masterWallX;
   const d = HOUSE.depth;
 
-  // West railing (x = 0, z = 0..depth)
+  // West railing (x = 0, z = 0..depth) — side balcony outer edge
   addBoxWithEdges(parent, 0.1, glassH, d, 0.05, y + glassH / 2, d / 2, materials.glass, materials.frame);
   addBoxWithEdges(parent, 0.16, 0.12, d, 0.05, y + h, d / 2, materials.frame, null);
 
-  // North railing (z = 0, x = 0..balconyX)
+  // North railing (z = 0, x = 0..balconyX) — side balcony north end
   addBoxWithEdges(parent, bw, glassH, 0.1, bw / 2, y + glassH / 2, 0.05, materials.glass, materials.frame);
   addBoxWithEdges(parent, bw, 0.12, 0.16, bw / 2, y + h, 0.05, materials.frame, null);
 
-  // South railing (z = depth, x = 0..balconyX)
-  addBoxWithEdges(parent, bw, glassH, 0.1, bw / 2, y + glassH / 2, d - 0.05, materials.glass, materials.frame);
-  addBoxWithEdges(parent, bw, 0.12, 0.16, bw / 2, y + h, d - 0.05, materials.frame, null);
+  // South railing (z = depth, x = 0..masterWallX) — connects side balcony & front balcony seamlessly
+  addBoxWithEdges(parent, mx, glassH, 0.1, mx / 2, y + glassH / 2, d - 0.05, materials.glass, materials.frame);
+  addBoxWithEdges(parent, mx, 0.12, 0.16, mx / 2, y + h, d - 0.05, materials.frame, null);
 }
 
 function buildScaleRuler(parent) {
@@ -507,8 +509,21 @@ export function buildHome(scene) {
     STAIR.outerRadius
   );
 
-  // Balcony surface tint overlay
+  // Balcony surface tint overlay (L-shaped: side balcony + front balcony under master)
   addBoxWithEdges(firstGroup, LAYOUT.balconyX, 0.04, HOUSE.depth, LAYOUT.balconyX / 2, FLOOR_Y.first + 0.02, cz, materials.floorBalcony, null);
+  const frontBalW = LAYOUT.masterWallX - LAYOUT.balconyX;
+  const frontBalD = HOUSE.depth - LAYOUT.masterSouthZ;
+  addBoxWithEdges(
+    firstGroup,
+    frontBalW,
+    0.04,
+    frontBalD,
+    LAYOUT.balconyX + frontBalW / 2,
+    FLOOR_Y.first + 0.02,
+    LAYOUT.masterSouthZ + frontBalD / 2,
+    materials.floorBalcony,
+    null
+  );
 
   for (const wall of FIRST_WALLS) {
     buildWallDefinition(firstGroup, colliders, 'first', FLOOR_Y.first, wall);
@@ -519,7 +534,7 @@ export function buildHome(scene) {
   // Balcony outer boundary collision on 1st floor so you don't walk off the edge
   addWallCollider(colliders, 'first', -0.4, 0.1, 0, HOUSE.depth); // west rail
   addWallCollider(colliders, 'first', 0, LAYOUT.balconyX, -0.4, 0.1); // north rail
-  addWallCollider(colliders, 'first', 0, LAYOUT.balconyX, HOUSE.depth - 0.1, HOUSE.depth + 0.4); // south rail
+  addWallCollider(colliders, 'first', 0, LAYOUT.masterWallX, HOUSE.depth - 0.1, HOUSE.depth + 0.4); // south rail (full L-balcony)
 
   // First floor layout blocks
   for (const b of FIRST_BLOCKS) {
@@ -542,17 +557,32 @@ export function buildHome(scene) {
   buildWashroomFeatures(groundGroup);
   buildOfficeFurniture(firstGroup);
   buildBedroomsFurniture(firstGroup);
+  const master = buildMasterRoom(firstGroup, colliders);
 
-  // --- ROOF (over enclosed first floor x = balconyX..width) ---
-  const roofW = HOUSE.width - LAYOUT.balconyX + 0.8;
-  const roofCenterX = LAYOUT.balconyX + (HOUSE.width - LAYOUT.balconyX) / 2 + 0.2;
+  // --- ROOF (L-shaped so both side & front balconies are open-air) ---
+  const roofY = FLOOR_Y.first + HOUSE.ceilingHeight + 0.25;
+  // Over Master bedroom (x: 6..26, z: 0..18.5)
+  const masterRoofW = LAYOUT.masterWallX - LAYOUT.balconyX + 0.4;
+  const masterRoofD = LAYOUT.masterSouthZ + 0.8;
   addBoxWithEdges(
     roofGroup,
-    roofW,
+    masterRoofW,
+    0.5,
+    masterRoofD,
+    LAYOUT.balconyX - 0.4 + masterRoofW / 2,
+    roofY,
+    -0.4 + masterRoofD / 2,
+    materials.roof
+  );
+  // Over Center landing + Guest + Office (x: 26..54, z: 0..24)
+  const eastRoofW = HOUSE.width - LAYOUT.masterWallX + 0.4;
+  addBoxWithEdges(
+    roofGroup,
+    eastRoofW,
     0.5,
     HOUSE.depth + 0.8,
-    roofCenterX,
-    FLOOR_Y.first + HOUSE.ceilingHeight + 0.25,
+    LAYOUT.masterWallX + eastRoofW / 2,
+    roofY,
     cz,
     materials.roof
   );
@@ -568,5 +598,6 @@ export function buildHome(scene) {
     groundBlocksGroup,
     firstBlocksGroup,
     colliders,
+    master,
   };
 }

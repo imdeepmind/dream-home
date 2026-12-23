@@ -20,8 +20,9 @@ export const HOUSE = {
 
 // Key vertical partition X lines & Z lines (ft)
 export const LAYOUT = {
-  balconyX: 6, // 0..6 ft balcony (6 × 24)
-  masterWallX: 26, // 6..26 ft master (20 × 24)
+  balconyX: 6, // 0..6 ft side balcony (6 × 24)
+  masterWallX: 26, // 6..26 ft master (20 × 18.5)
+  masterSouthZ: 18.5, // front balcony under z: 18.5..24, x: 6..26 (5.5 × 20)
   rightSplitZ: 12, // 40..54 split: 0..12 guest (14 × 12) | 12..24 office (14 × 12)
   eastWallX: 40, // 40..54 ft washroom (ground) / guest + office (1st) (14 × 24)
   showerZ: 6.5, // washroom shower zone 0..6.5 ft
@@ -117,17 +118,27 @@ export const FIRST_WALLS = [
   // Exterior North (x = 6..54 enclosed; x = 0..6 is open balcony)
   { id: 'f-north', axis: 'x', pos: 0, from: LAYOUT.balconyX, to: HOUSE.width, thickness: HOUSE.extWallThickness },
 
-  // Exterior South (x = 6..54) — Office south window (x: 44..50)
+  // Exterior South (x = 26..54 only — x: 0..26 is open front balcony) — Office south window (x: 44..50)
   {
     id: 'f-south',
     axis: 'x',
     pos: HOUSE.depth,
-    from: LAYOUT.balconyX,
+    from: LAYOUT.masterWallX,
     to: HOUSE.width,
     thickness: HOUSE.extWallThickness,
     openings: [
       { from: 44, to: 50, bottom: 2.8, top: 8.2, kind: 'glass' },
     ],
+  },
+
+  // Master bedroom South exterior wall separating bedroom from front balcony (z = 18.5, x: 6..26)
+  {
+    id: 'f-master-south',
+    axis: 'x',
+    pos: LAYOUT.masterSouthZ,
+    from: LAYOUT.balconyX,
+    to: LAYOUT.masterWallX,
+    thickness: HOUSE.extWallThickness,
   },
 
   // Exterior East (x = 54) — Office east window (z: 15..21)
@@ -143,30 +154,40 @@ export const FIRST_WALLS = [
     ],
   },
 
-  // Balcony <-> Master wall (x = 6)
+  // Balcony <-> Master wall (x = 6, z: 0..18.5): open aperture for sliding glass wall (up to giant closet front)
   {
     id: 'f-balcony-wall',
     axis: 'z',
     pos: LAYOUT.balconyX,
     from: 0,
-    to: HOUSE.depth,
+    to: LAYOUT.masterSouthZ,
     thickness: HOUSE.extWallThickness,
     openings: [
-      { from: 10.5, to: 14, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: 1 },
+      { from: 0.4, to: 16.05, bottom: 0, top: HOUSE.ceilingHeight - 0.6, kind: 'opening' },
     ],
   },
 
-  // Master <-> Office/Landing wall (x = 26)
+  // Master <-> Landing wall (x = 26): bedroom spans 0..18.5; door moved up to z: 11.5..15
   {
     id: 'f-master-wall',
     axis: 'z',
     pos: LAYOUT.masterWallX,
     from: 0,
-    to: HOUSE.depth,
+    to: LAYOUT.masterSouthZ,
     thickness: HOUSE.intWallThickness,
     openings: [
-      { from: 14.5, to: 18, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: -1 },
+      { from: 11.5, to: 15, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: -1 },
     ],
+  },
+
+  // Exterior wall closing off the indoor landing from the front balcony (x = 26, z: 18.5..24)
+  {
+    id: 'f-landing-west',
+    axis: 'z',
+    pos: LAYOUT.masterWallX,
+    from: LAYOUT.masterSouthZ,
+    to: HOUSE.depth,
+    thickness: HOUSE.extWallThickness,
   },
 
   // Center landing <-> Right side (Guest top / Office bottom) wall (x = 40)
@@ -232,7 +253,9 @@ export function getRoomLabel(xFt, zFt, floor) {
     return 'Dining / Hall';
   }
   if (xFt < LAYOUT.balconyX) return 'Balcony';
-  if (xFt < LAYOUT.masterWallX) return 'Master bedroom';
+  if (xFt < LAYOUT.masterWallX) {
+    return zFt >= LAYOUT.masterSouthZ ? 'Front balcony' : 'Master bedroom';
+  }
   if (xFt >= LAYOUT.eastWallX) {
     return zFt < LAYOUT.rightSplitZ ? 'Guest room' : 'Office';
   }
