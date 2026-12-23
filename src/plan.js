@@ -73,18 +73,8 @@ export const GROUND_WALLS = [
     ],
   },
 
-  // Exterior East (glass section behind vanity mirror: z: 7.5..14)
-  {
-    id: 'g-east',
-    axis: 'z',
-    pos: HOUSE.width,
-    from: 0,
-    to: HOUSE.depth,
-    thickness: HOUSE.extWallThickness,
-    openings: [
-      { from: 7.5, to: 14, bottom: 3, top: 8, kind: 'glass' },
-    ],
-  },
+  // Exterior East (solid wall)
+  { id: 'g-east', axis: 'z', pos: HOUSE.width, from: 0, to: HOUSE.depth, thickness: HOUSE.extWallThickness },
 
   // Interior wall: Living/Kitchen/Dining <-> Washroom (x = 40)
   {
@@ -98,12 +88,30 @@ export const GROUND_WALLS = [
       { from: 11, to: 14.5, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: 1 },
     ],
   },
+
+  // Compact corner WC room walls (SE corner of washroom: x 50..54, z 18.25..24)
+  {
+    id: 'g-wc-north',
+    axis: 'x',
+    pos: 18.25,
+    from: 50,
+    to: HOUSE.width,
+    thickness: HOUSE.intWallThickness,
+  },
+  {
+    id: 'g-wc-west',
+    axis: 'z',
+    pos: 50,
+    from: 18.25,
+    to: HOUSE.depth,
+    thickness: HOUSE.intWallThickness,
+    openings: [
+      { from: 18.7, to: 21.1, bottom: 0, top: HOUSE.doorHeight, kind: 'door', hinge: 'from', swing: -1 },
+    ],
+  },
 ];
 
-export const GROUND_GLASS_PARTITIONS = [
-  // Shower glass screen (x: 40.2..53.8 at z = 6.5)
-  { x1: LAYOUT.eastWallX + 0.2, z1: LAYOUT.showerZ, x2: HOUSE.width - 0.2, z2: LAYOUT.showerZ, height: 7.5 },
-];
+export const GROUND_GLASS_PARTITIONS = [];
 
 export const FIRST_WALLS = [
   // Exterior North (x = 6..54 enclosed; x = 0..6 is open balcony)
@@ -206,12 +214,9 @@ export const GROUND_BLOCKS = [
   { label: 'Chair', x: 28.65, z: 12.3, w: 1.2, d: 1, h: 1.5 },
   { label: 'Chair', x: 31.1, z: 12.3, w: 1.2, d: 1, h: 1.5 },
 
-  // Washroom / Laundry
-  { label: 'Mirror / vanity', x: 51.6, z: 7.5, w: 2.1, d: 6.5, h: 2.8 },
-  { label: 'Washer', x: 51, z: 15, w: 2.7, d: 2.8, h: 2.8 },
-  { label: 'Dryer', x: 51, z: 17.8, w: 2.7, d: 2.8, h: 2.8 },
-  { label: 'Toilet tank', x: 45.2, z: 22.3, w: 2.6, d: 1.3, h: 2.6 },
-  { label: 'Toilet', x: 45.6, z: 20, w: 1.8, d: 2.3, h: 1.5 },
+  // Washroom / Laundry (vanity + toilet are built in src/rooms/washroom.js)
+  { label: 'Washer', x: 40.3, z: 21.05, w: 2.7, d: 2.7, h: 2.8 },
+  { label: 'Dryer', x: 43.0, z: 21.05, w: 2.7, d: 2.7, h: 2.8 },
 ];
 
 export const FIRST_BLOCKS = [];

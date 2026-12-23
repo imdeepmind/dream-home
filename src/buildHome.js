@@ -13,6 +13,7 @@ import {
 } from './plan.js';
 import { buildOfficeFurniture } from './rooms/office.js';
 import { buildBedroomsFurniture } from './rooms/bedrooms.js';
+import { buildWashroomFeatures } from './rooms/washroom.js';
 
 const materials = {
   wall: new THREE.MeshStandardMaterial({
@@ -536,6 +537,7 @@ export function buildHome(scene) {
   firstGroup.add(firstBlocksGroup);
 
   // Designed rooms
+  buildWashroomFeatures(groundGroup);
   buildOfficeFurniture(firstGroup);
   buildBedroomsFurniture(firstGroup);
 
